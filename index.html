@@ -21,6 +21,58 @@
     .marquee-track.paused {
       animation-play-state: paused;
     }
+
+    /* Continuous vertical article ticker in the desktop sidebar */
+    .sidebar-article-viewport {
+      height: 252px;
+      overflow: hidden;
+      position: relative;
+      margin: 2px 8px 0 12px;
+      border-left: 1px solid #e2e8f0;
+    }
+    .sidebar-article-track {
+      display: flex;
+      flex-direction: column;
+      will-change: transform;
+      animation: sidebarArticleRoll 57.5s linear infinite;
+    }
+    .sidebar-article-viewport:hover .sidebar-article-track {
+      animation-play-state: paused;
+    }
+    .sidebar-article-item {
+      height: 42px;
+      min-height: 42px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      padding: 5px 9px 5px 12px;
+      border: 0;
+      background: transparent;
+      color: #475569;
+      text-align: left;
+      font-size: 11px;
+      line-height: 1.35;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .sidebar-article-item:hover,
+    .sidebar-article-item:focus-visible {
+      color: #1d4ed8;
+      background: #eff6ff;
+      outline: none;
+    }
+    @keyframes sidebarArticleRoll {
+      from { transform: translateY(0); }
+      to { transform: translateY(-966px); }
+    }
+    @media (max-width: 1023px) {
+      .sidebar-article-viewport { display: none; }
+      .sidebar-articles { width: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sidebar-article-track { animation: none; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
@@ -37,7 +89,12 @@
         <nav class="mt-5 flex lg:flex-col gap-1.5 overflow-x-auto pb-2 lg:pb-0 text-sm font-medium">
           <a href="#summary" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap">Summary</a>
           <a href="#impact" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap">Business Impact</a>
-          <a href="#articles" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap">Articles</a>
+          <div class="sidebar-articles w-full min-w-0">
+            <a href="#articles" class="block px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap">Articles</a>
+            <div class="sidebar-article-viewport" aria-label="Automatically scrolling article titles">
+              <div id="sidebarArticleTrack" class="sidebar-article-track"></div>
+            </div>
+          </div>
           <a href="#competencies" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap">Competencies</a>
           <a href="#experience" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap">Experience</a>
           <a href="#certifications" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap">Certifications</a>
@@ -401,6 +458,26 @@
       });
     }
 
+    function renderSidebarTicker() {
+      const sidebarTrack = document.getElementById("sidebarArticleTrack");
+      if (!sidebarTrack) return;
+
+      // Two identical sequences create a seamless continuous loop.
+      const tickerItems = [...ARTICLES, ...ARTICLES];
+      sidebarTrack.innerHTML = tickerItems.map(article => `
+        <button type="button" data-id="${article.id}" class="sidebar-article-item" title="${article.title}">
+          <span class="block w-full">${article.title}</span>
+        </button>
+      `).join("");
+
+      sidebarTrack.querySelectorAll(".sidebar-article-item").forEach(button => {
+        button.addEventListener("click", () => {
+          const article = ARTICLES.find(item => item.id === Number(button.dataset.id));
+          if (article) openModal(article);
+        });
+      });
+    }
+
     function renderFilters() {
       const topics = ["All", "AI & SDLC", "Architecture & Scale", "Leadership"];
       topicFilters.innerHTML = topics.map(t => {
@@ -481,6 +558,7 @@
     });
 
     renderMarquee();
+    renderSidebarTicker();
     renderFilters();
     renderArticles();
   </script>
